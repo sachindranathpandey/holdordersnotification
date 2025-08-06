@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Notification System</title>
+    <!-- EmailJS CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .main-container {
+            width: 100%;
+            max-width: 1200px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            padding: 20px 30px;
+            color: white;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 0;
+            min-height: calc(100vh - 200px);
+        }
+        
+        .form-section {
+            padding: 25px 30px;
+            background: white;
+        }
+        
+        .sidebar {
+            background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+            border-left: 1px solid #e2e8f0;
+            padding: 25px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+        
+        label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        input, textarea, select {
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 12px 15px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            background: white;
+            font-family: inherit;
+        }
+        
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+        
+        textarea {
+            resize: none;
+            height: 80px;
+        }
+        
+        select {
+            cursor: pointer;
+        }
+        
+        .action-buttons {
+            display: grid;
+            gap: 12px;
+        }
+        
+        button {
+            border: none;
+            border-radius: 12px;
+            padding: 14px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        button:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        button:hover:before {
+            left: 100%;
+        }
+        
+        #sendBtn {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            grid-column: 1 / -1;
+        }
+        
+        #sendBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(79, 70, 229, 0.3);
+        }
+        
+        #sendBtn:disabled {
+            background: #9ca3af;
+            transform: none;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+        
+        #sendNowBtn {
+            background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+            color: white;
+        }
+        
+        #sendNowBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(5, 150, 105, 0.3);
+        }
+        
+        #viewScheduledBtn {
+            background: linear-gradient(135deg, #0891b2 0%, #06b6d4 100%);
+            color: white;
+        }
+        
+        #viewScheduledBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(8, 145, 178, 0.3);
+        }
+        
+        .message {
+            border-radius: 12px;
+            padding: 15px 20px;
+            font-size: 14px;
+            font-weight: 500;
+            display: none;
+            margin-bottom: 20px;
+            border-left: 4px solid;
+        }
+        
+        .success {
+            background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+            color: #166534;
+            border-left-color: #22c55e;
+        }
+        
+        .error {
+            background: linear-gradient(135deg, #fef2f2 0%, #fecaca 100%);
+            color: #991b1b;
+            border-left-color: #ef4444;
+        }
+        
+        .loading {
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            color: #1e40af;
+            border-left-color: #3b82f6;
+        }
+        
+        .info-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e5e7eb;
+        }
+        
+        .info-card h3 {
+            color: #374151;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .info-card p {
+            color: #6b7280;
+            font-size: 13px;
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+        
+        .template-code {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px;
+            font-family: 'SF Mono', Monaco, Consolas, monospace;
+            font-size: 11px;
+            line-height: 1.4;
+            color: #374151;
+            white-space: pre-wrap;
+            overflow-x: auto;
+        }
+        
+        .debug-info {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            font-family: 'SF Mono', Monaco, Consolas, monospace;
+            font-size: 11px;
+            border: 1px solid #e5e7eb;
+            display: none;
+        }
+        
+        .debug-info h4 {
+            color: #374151;
+            font-size: 13px;
+            margin-bottom: 10px;
+            font-family: inherit;
+        }
+        
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        
+        .status-active { background: #22c55e; }
+        .status-scheduled { background: #f59e0b; }
+        .status-error { background: #ef4444; }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .content-grid {
+                grid-template-columns: 1fr;
+                min-height: auto;
+            }
+            
+            .sidebar {
+                border-left: none;
+                border-top: 1px solid #e2e8f0;
+            }
+            
+            .form-grid {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+            
+            .header h1 {
+                font-size: 20px;
+            }
+            
+            .form-section, .sidebar {
+                padding: 20px;
+            }
+        }
+        
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .info-card {
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .message {
+            animation: fadeIn 0.3s ease;
+        }
+        
+        /* Custom Scrollbar for Debug Info */
+        .debug-info::-webkit-scrollbar {
+            width: 4px;
+        }
+        
+        .debug-info::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 2px;
+        }
+        
+        .debug-info::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <div class="header">
+            <h1> Amocare 📩 Hold Order Reminder App</h1>
+        </div>
+        
+        <div class="content-grid">
+            <div class="form-section">
+                <div id="message" class="message"></div>
+                
+                <form id="emailForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="title">Title</label>
+                            <input type="text" id="title" name="title" required placeholder="Enter email subject/title">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="email">Recipient Email</label>
+                            <input type="email" id="email" name="email" value="sachindra@amocare.com" required>
+                        </div>
+                        
+                        <div class="form-group full-width">
+                            <label for="description">Description</label>
+                            <textarea id="description" name="description" required placeholder="Enter detailed message content"></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="priority">Priority</label>
+                            <select id="priority" name="priority" required>
+                                <option value="">Select Priority</option>
+                                <option value="low">🟢 Low</option>
+                                <option value="medium">🟡 Medium</option>
+                                <option value="high">🟠 High</option>
+                                <option value="urgent">🔴 Urgent</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="reminderDate">Reminder Date</label>
+                            <input type="date" id="reminderDate" name="reminderDate" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="reminderTime">Reminder Time</label>
+                            <input type="time" id="reminderTime" name="reminderTime" required>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="sidebar">
+                <div class="action-buttons">
+                    <button type="submit" form="emailForm" id="sendBtn">Schedule Notification</button>
+                    <button type="button" id="sendNowBtn" disabled>Send Now (Test)</button>
+                    <button type="button" id="viewScheduledBtn">View Scheduled</button>
+                </div>
+                
+                <div class="info-card">
+                    <h3>📋 Template Setup</h3>
+                    <p>Ensure your EmailJS template uses these variables:</p>
+                    <div class="template-code">Subject: {{email_title}}
+
+Dear {{recipient_name}},
+
+Title: {{email_title}}
+Priority: {{email_priority}}
+Scheduled: {{reminder_date}} at {{reminder_time}}
+
+Description:
+{{email_description}}
+
+Best regards,
+{{from_name}}</div>
+                </div>
+                
+                <div id="debugInfo" class="debug-info">
+                    <h4>🔍 Debug Information:</h4>
+                    <div id="debugContent"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize EmailJS with your public key
+        (function() {
+            emailjs.init('X7hT08iLN3TNC5SXd');
+        })();
+
+        // Get form elements
+        const form = document.getElementById('emailForm');
+        const sendBtn = document.getElementById('sendBtn');
+        const sendNowBtn = document.getElementById('sendNowBtn');
+        const viewScheduledBtn = document.getElementById('viewScheduledBtn');
+        const messageDiv = document.getElementById('message');
+        const debugInfo = document.getElementById('debugInfo');
+        const debugContent = document.getElementById('debugContent');
+
+        // Function to show messages
+        function showMessage(text, type) {
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type}`;
+            messageDiv.style.display = 'block';
+            
+            // Auto-hide after 5 seconds for success messages
+            if (type === 'success') {
+                setTimeout(() => {
+                    messageDiv.style.display = 'none';
+                }, 5000);
+            }
+        }
+
+        // Function to show debug information
+        function showDebugInfo(templateParams) {
+            debugContent.innerHTML = `
+                <strong>Parameters being sent to EmailJS:</strong><br>
+                ${JSON.stringify(templateParams, null, 2).replace(/\n/g, '<br>').replace(/ /g, '&nbsp;')}
+            `;
+            debugInfo.style.display = 'block';
+        }
+
+        // Function to send email with improved parameter mapping
+        function sendReminderEmail(templateParams) {
+            console.log('Sending email with parameters:', templateParams);
+            showDebugInfo(templateParams);
+            
+            return emailjs.send(
+                'service_izaupbp',      // Your Service ID
+                'template_c808inl',     // Your Template ID
+                templateParams,
+                'X7hT08iLN3TNC5SXd'    // Your Public Key
+            );
+        }
+
+        // Store scheduled reminders
+        let scheduledReminders = JSON.parse(localStorage.getItem('scheduledReminders') || '[]');
+
+        // Function to create comprehensive template parameters
+        function createTemplateParams(formData) {
+            const title = formData.get('title');
+            const description = formData.get('description');
+            const email = formData.get('email');
+            const priority = formData.get('priority');
+            const reminderDate = formData.get('reminderDate');
+            const reminderTime = formData.get('reminderTime');
+            
+            // Create comprehensive parameter object with multiple variable names
+            // to ensure compatibility with different EmailJS template configurations
+            return {
+                // Email recipient variations
+                to_email: email,
+                email: email,
+                user_email: email,
+                recipient_email: email,
+                
+                // Recipient name variations
+                to_name: 'User',
+                user_name: 'User',
+                recipient_name: 'User',
+                
+                // Title/Subject variations
+                title: title,
+                subject: title,
+                email_title: title,
+                email_subject: title,
+                
+                // Description/Message variations
+                description: description,
+                message: description,
+                email_description: description,
+                email_message: description,
+                content: description,
+                
+                // Priority variations
+                priority: priority,
+                email_priority: priority.toUpperCase(),
+                priority_level: priority,
+                
+                // Date/Time information
+                reminder_date: reminderDate,
+                reminder_time: reminderTime,
+                scheduled_date: reminderDate,
+                scheduled_time: reminderTime,
+                
+                // Sender information
+                from_name: 'Email Notification System',
+                sender_name: 'Email Notification System',
+                
+                // Additional formatting
+                formatted_priority: `${getPriorityIcon(priority)} ${priority.toUpperCase()}`,
+                current_date: new Date().toLocaleDateString(),
+                current_time: new Date().toLocaleTimeString()
+            };
+        }
+
+        // Function to get priority icon
+        function getPriorityIcon(priority) {
+            const icons = {
+                'low': '🟢',
+                'medium': '🟡',
+                'high': '🟠',
+                'urgent': '🔴'
+            };
+            return icons[priority] || '⚪';
+        }
+
+        // Function to schedule email
+        function scheduleEmail(templateParams, reminderDateTime) {
+            const now = new Date();
+            const reminderTime = new Date(reminderDateTime);
+            const delay = reminderTime.getTime() - now.getTime();
+            
+            if (delay <= 0) {
+                showMessage('❌ Reminder time must be in the future!', 'error');
+                return false;
+            }
+            
+            // Schedule the email
+            const timeoutId = setTimeout(() => {
+                sendReminderEmail(templateParams)
+                    .then(response => {
+                        console.log('Scheduled email sent successfully!', response);
+                        // Remove from scheduled reminders
+                        scheduledReminders = scheduledReminders.filter(r => r.id !== timeoutId);
+                        localStorage.setItem('scheduledReminders', JSON.stringify(scheduledReminders));
+                    })
+                    .catch(error => {
+                        console.error('Scheduled email failed:', error);
+                    });
+            }, delay);
+            
+            // Store reminder info
+            const reminderInfo = {
+                id: timeoutId,
+                templateParams,
+                scheduledFor: reminderDateTime,
+                createdAt: now.toISOString()
+            };
+            
+            scheduledReminders.push(reminderInfo);
+            localStorage.setItem('scheduledReminders', JSON.stringify(scheduledReminders));
+            
+            return true;
+        }
+
+        // Form submit handler
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Disable button and show loading
+            sendBtn.disabled = true;
+            sendBtn.textContent = 'Scheduling...';
+            showMessage('Scheduling email notification...', 'loading');
+            
+            // Get form data and create template parameters
+            const formData = new FormData(form);
+            const templateParams = createTemplateParams(formData);
+            
+            // Create reminder datetime
+            const reminderDateTime = `${formData.get('reminderDate')}T${formData.get('reminderTime')}:00`;
+            
+            try {
+                const scheduled = scheduleEmail(templateParams, reminderDateTime);
+                
+                if (scheduled) {
+                    const reminderTime = new Date(reminderDateTime);
+                    showMessage(`✅ Email notification scheduled for ${reminderTime.toLocaleString()}!`, 'success');
+                    
+                    // Optional: Reset form after successful schedule
+                    // form.reset();
+                }
+                
+            } catch (error) {
+                console.error('FAILED to schedule...', error);
+                showMessage('❌ Failed to schedule email notification. Please try again.', 'error');
+            } finally {
+                // Re-enable button
+                sendBtn.disabled = false;
+                sendBtn.textContent = 'Schedule Notification';
+            }
+        });
+
+        // Send Now button handler (for testing)
+        sendNowBtn.addEventListener('click', async function() {
+            const formData = new FormData(form);
+            const templateParams = createTemplateParams(formData);
+            
+            sendNowBtn.disabled = true;
+            sendNowBtn.textContent = 'Sending...';
+            
+            try {
+                const response = await sendReminderEmail(templateParams);
+                showMessage('✅ Test email sent immediately! Check the debug info below to see what was sent.', 'success');
+            } catch (error) {
+                console.error('Send Now Error:', error);
+                showMessage(`❌ Failed to send test email: ${error.text || error.message}`, 'error');
+            } finally {
+                sendNowBtn.disabled = false;
+                sendNowBtn.textContent = 'Send Now (Test)';
+            }
+        });
+        
+        // View Scheduled button handler
+        viewScheduledBtn.addEventListener('click', function() {
+            const scheduled = JSON.parse(localStorage.getItem('scheduledReminders') || '[]');
+            if (scheduled.length === 0) {
+                showMessage('ℹ️ No scheduled reminders', 'loading');
+            } else {
+                let message = `📅 Scheduled Reminders (${scheduled.length}):\n\n`;
+                scheduled.forEach((reminder, index) => {
+                    const scheduledTime = new Date(reminder.scheduledFor);
+                    const title = reminder.templateParams.title || 'No Title';
+                    message += `${index + 1}. ${title} - ${scheduledTime.toLocaleString()}\n`;
+                });
+                alert(message);
+            }
+        });
+        
+        // Set default date to today and time to current time + 1 hour
+        const now = new Date();
+        const today = now.toISOString().split('T')[0];
+        document.getElementById('reminderDate').value = today;
+        
+        now.setHours(now.getHours() + 1);
+        const timeString = now.toTimeString().slice(0, 5);
+        document.getElementById('reminderTime').value = timeString;
+
+        // Enhanced test function
+        window.testEmail = function() {
+            const testFormData = new FormData();
+            testFormData.set('title', 'Test Email Notification');
+            testFormData.set('description', 'This is a test email to verify that Title and Description are working correctly.\n\nThis should appear in the email body.');
+            testFormData.set('email', 'sachindra@amocare.com');
+            testFormData.set('priority', 'medium');
+            testFormData.set('reminderDate', '2025-08-06');
+            testFormData.set('reminderTime', '14:30');
+            
+            const testParams = createTemplateParams(testFormData);
+            
+            console.log('Testing with comprehensive params:', testParams);
+            
+            sendReminderEmail(testParams)
+                .then(response => console.log('Test email sent successfully!', response))
+                .catch(error => console.error('Test email failed:', error));
+        };
+        
+        // Add sample data for testing
+        window.fillSampleData = function() {
+            document.getElementById('title').value = 'Sample Meeting Reminder';
+            document.getElementById('description').value = 'This is a sample meeting reminder. Please join the team meeting at 2 PM in the conference room.';
+            document.getElementById('priority').value = 'high';
+        };
+        
+        console.log('Email scheduler loaded. Available commands:');
+        console.log('- testEmail() - Send test email immediately');
+        console.log('- fillSampleData() - Fill form with sample data');
+    </script>
+</body>
+</html>
